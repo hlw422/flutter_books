@@ -7,6 +7,7 @@ import 'package:flutter_open_lib/core/constants/app_constants.dart';
 import 'package:flutter_open_lib/core/errors/app_error.dart';
 import 'package:flutter_open_lib/core/network/dio_client.dart';
 import 'package:flutter_open_lib/features/book_details/domain/entities/book_details.dart';
+import 'package:flutter_open_lib/features/book_search/data/models/book_model.dart';
 import 'package:flutter_open_lib/features/book_search/domain/entities/book.dart';
 
 final bookDetailsRepositoryProvider = Provider<BookDetailsRepository>((ref) {
@@ -65,12 +66,57 @@ class BookDetailsRepositoryImpl implements BookDetailsRepository {
     }
     final description = descriptionElement?.text.trim();
 
+    final relatedBooks = _parseRelatedBooks(document);
+
     return BookDetails.fromBook(
       book: book,
       description: (description == null || description.isEmpty)
           ? null
           : description,
       mirror: mirror,
+      relatedBooks: relatedBooks,
     );
+  }
+
+  List<Book> _parseRelatedBooks(dom.Document document) {
+    final relatedBooks = <Book>[];
+
+    final sections = document.querySelectorAll('h2');
+    dom.Element? relatedSection;
+    for (final section in sections) {
+      if (section.text.trim().toLowerCase().contains('related')) {
+        relatedSection = section;
+        break;
+      }
+    }
+
+    if (relatedSection == null) return relatedBooks;
+
+    final parent = relatedSection.parent;
+    if (parent == null) return relatedBooks;
+
+    final bookLinks = parent.querySelectorAll('a[href*="/md5/"]');
+
+    for (final link in bookLinks) {
+      final href = link.attributes['href'];
+      if (href == null || href.isEmpty) continue;
+
+      final imgElement = link.querySelector('img');
+      final title = imgElement?.attributes['alt'] ?? link.text.trim();
+      if (title.isEmpty) continue;
+
+      final fullLink = AppConstants.baseUrl + href;
+      final md5 = href.split('/').last;
+      final thumbnail = imgElement?.attributes['src'];
+
+      relatedBooks.add(BookModel.fromHtml(
+        title: title,
+        link: fullLink,
+        md5: md5,
+        thumbnail: thumbnail,
+      ));
+    }
+
+    return relatedBooks;
   }
 }

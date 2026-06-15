@@ -11,6 +11,7 @@ import 'package:flutter_open_lib/features/book_download/data/repositories/downlo
     as dl;
 import 'package:flutter_open_lib/features/book_download/presentation/providers/download_providers.dart';
 import 'package:flutter_open_lib/features/book_search/domain/entities/book.dart';
+import 'package:flutter_open_lib/features/book_search/presentation/widgets/book_card.dart';
 
 final _getBookDetailsUseCaseProvider = Provider<GetBookDetails>((ref) {
   final repository = ref.watch(bookDetailsRepositoryProvider);
@@ -50,13 +51,13 @@ class BookDetailsPage extends ConsumerWidget {
   }
 }
 
-class _BookDetailsContent extends StatelessWidget {
+class _BookDetailsContent extends ConsumerWidget {
   const _BookDetailsContent({required this.details});
 
   final BookDetails details;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -71,6 +72,20 @@ class _BookDetailsContent extends StatelessWidget {
           ],
           const SizedBox(height: 24),
           _DownloadSection(details: details),
+          if (details.relatedBooks.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            _RelatedBooksSection(
+              relatedBooks: details.relatedBooks,
+              onBookTap: (book) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => BookDetailsPage(book: book),
+                  ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -507,6 +522,48 @@ class _DownloadProgressView extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _RelatedBooksSection extends StatelessWidget {
+  const _RelatedBooksSection({
+    required this.relatedBooks,
+    required this.onBookTap,
+  });
+
+  final List<Book> relatedBooks;
+  final ValueChanged<Book> onBookTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Related Books',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: 12),
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: relatedBooks.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (context, index) {
+            return BookCard(
+              book: relatedBooks[index],
+              onTap: () => onBookTap(relatedBooks[index]),
+            );
+          },
+        ),
+      ],
     );
   }
 }

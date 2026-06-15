@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_open_lib/features/my_library/domain/entities/library_book.dart';
 import 'package:flutter_open_lib/features/my_library/presentation/providers/library_providers.dart';
 import 'package:flutter_open_lib/shared/services/database_service.dart' show LibrarySort;
+import 'package:flutter_open_lib/shared/services/local_book_service.dart';
 import 'package:flutter_open_lib/shared/services/share_service.dart';
 
 class MyLibraryPage extends ConsumerStatefulWidget {
@@ -53,6 +54,58 @@ class _MyLibraryPageState extends ConsumerState<MyLibraryPage> {
     await shareService.shareBook(book);
   }
 
+  Future<void> _importBook() async {
+    try {
+      final localBookService = ref.read(localBookServiceProvider);
+      final book = await localBookService.importLocalBook();
+      
+      if (book != null && mounted) {
+        ref.invalidate(libraryBooksProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Imported: ${book.title}'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Import failed: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _importMultipleBooks() async {
+    try {
+      final localBookService = ref.read(localBookServiceProvider);
+      final books = await localBookService.importMultipleBooks();
+      
+      if (books.isNotEmpty && mounted) {
+        ref.invalidate(libraryBooksProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Imported ${books.length} book(s)'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Import failed: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final booksAsync = ref.watch(libraryBooksProvider);
@@ -78,6 +131,35 @@ class _MyLibraryPageState extends ConsumerState<MyLibraryPage> {
           IconButton(
             icon: Icon(_isSearching ? Icons.close : Icons.search),
             onPressed: _toggleSearch,
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.add),
+            onSelected: (action) {
+              switch (action) {
+                case 'import_single':
+                  _importBook();
+                case 'import_multiple':
+                  _importMultipleBooks();
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'import_single',
+                child: ListTile(
+                  leading: Icon(Icons.file_upload),
+                  title: Text('Import Book'),
+                  subtitle: Text('Select a single book file'),
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'import_multiple',
+                child: ListTile(
+                  leading: Icon(Icons.upload_file),
+                  title: Text('Import Multiple'),
+                  subtitle: Text('Select multiple book files'),
+                ),
+              ),
+            ],
           ),
           PopupMenuButton<LibrarySort>(
             icon: const Icon(Icons.sort),
@@ -136,11 +218,17 @@ class _MyLibraryPageState extends ConsumerState<MyLibraryPage> {
                   if (!_isSearching) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Download books to add them here',
+                      'Download books or import from local storage',
                       style: TextStyle(
                         fontSize: 14,
                         color: colorScheme.onSurfaceVariant,
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: _importBook,
+                      icon: const Icon(Icons.file_upload),
+                      label: const Text('Import Book'),
                     ),
                   ],
                 ],

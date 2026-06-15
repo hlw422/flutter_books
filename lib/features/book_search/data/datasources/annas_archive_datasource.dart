@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html/parser.dart' show parse;
 import 'package:html/dom.dart' as dom;
@@ -49,7 +50,7 @@ class AnnasArchiveDatasource {
       );
 
       final response = await DioClient.get(_dio, url);
-      return _parseSearchResults(response.data.toString(), fileType);
+      return parseSearchResults(response.data.toString(), fileType);
     } on AppError {
       rethrow;
     } catch (e) {
@@ -60,7 +61,8 @@ class AnnasArchiveDatasource {
     }
   }
 
-  List<BookModel> _parseSearchResults(String html, String fileType) {
+  @visibleForTesting
+  List<BookModel> parseSearchResults(String html, String fileType) {
     final document = parse(html);
     final containers = document.querySelectorAll('div.flex.pt-3.pb-3.border-b');
     final List<BookModel> books = [];

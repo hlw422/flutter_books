@@ -25,6 +25,7 @@ class EpubReaderPage extends ConsumerStatefulWidget {
 class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
   late EpubController _epubController;
   String? _lastCfi;
+  int _currentChapter = 0;
 
   String get _fileName => p.basename(widget.filePath);
 
@@ -53,7 +54,7 @@ class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
   Future<void> _savePosition() async {
     if (_lastCfi != null && _lastCfi!.isNotEmpty) {
       final db = ref.read(databaseProvider);
-      await db.saveBookPosition(_fileName, 0.0);
+      await db.saveBookPosition(_fileName, _currentChapter.toDouble());
     }
   }
 
@@ -67,7 +68,6 @@ class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final db = ref.watch(databaseProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -91,35 +91,18 @@ class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
       endDrawer: Drawer(
         child: EpubViewTableOfContents(controller: _epubController),
       ),
-      body: FutureBuilder<double?>(
-        future: db.getBookPosition(_fileName),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(
-              child: CircularProgressIndicator(color: colorScheme.secondary),
-            );
-          }
-
-          return EpubView(
-            controller: _epubController,
-            onDocumentLoaded: (doc) {
-              if (snapshot.hasData && snapshot.data! > 0) {
-                Future.delayed(const Duration(milliseconds: 20), () {
-                  if (mounted) {
-                    _epubController.gotoEpubCfi(snapshot.data!.toString());
-                  }
-                });
-              }
-            },
+      body: EpubView(
+        controller: _epubController,
             onChapterChanged: (value) {
               _lastCfi = _epubController.generateEpubCfi();
+              if (value != null) {
+                _currentChapter = value.chapterNumber;
+              }
             },
-            builders: EpubViewBuilders<DefaultBuilderOptions>(
-              options: const DefaultBuilderOptions(),
-              chapterDividerBuilder: (_) => const Divider(),
-            ),
-          );
-        },
+        builders: EpubViewBuilders<DefaultBuilderOptions>(
+          options: const DefaultBuilderOptions(),
+          chapterDividerBuilder: (_) => const Divider(),
+        ),
       ),
     );
   }

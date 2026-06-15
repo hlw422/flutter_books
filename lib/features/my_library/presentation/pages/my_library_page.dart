@@ -294,7 +294,7 @@ class _MyLibraryPageState extends ConsumerState<MyLibraryPage> {
   }
 }
 
-class _BookList extends StatelessWidget {
+class _BookList extends StatefulWidget {
   const _BookList({
     required this.books,
     required this.onDelete,
@@ -306,18 +306,167 @@ class _BookList extends StatelessWidget {
   final ValueChanged<LibraryBook> onShare;
 
   @override
+  State<_BookList> createState() => _BookListState();
+}
+
+class _BookListState extends State<_BookList> {
+  bool _isMultiSelectMode = false;
+  final Set<String> _selectedBooks = {};
+
+  void _toggleMultiSelect() {
+    setState(() {
+      _isMultiSelectMode = !_isMultiSelectMode;
+      if (!_isMultiSelectMode) {
+        _selectedBooks.clear();
+      }
+    });
+  }
+
+  void _toggleBookSelection(String bookId) {
+    setState(() {
+      if (_selectedBooks.contains(bookId)) {
+        _selectedBooks.remove(bookId);
+      } else {
+        _selectedBooks.add(bookId);
+      }
+    });
+  }
+
+  void _deleteSelected() {
+    if (_selectedBooks.isEmpty) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Books'),
+        content: Text('Delete ${_selectedBooks.length} selected book(s)?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              for (final book in widget.books) {
+                if (_selectedBooks.contains(book.id)) {
+                  widget.onDelete(book);
+                }
+              }
+              _toggleMultiSelect();
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      padding: const EdgeInsets.all(8),
-      itemCount: books.length,
-      itemBuilder: (context, index) {
-        final book = books[index];
-        return _BookListTile(
-          book: book,
-          onDelete: () => onDelete(book),
-          onShare: () => onShare(book),
-        );
-      },
+    return Column(
+      children: [
+        if (_isMultiSelectMode)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Text(
+                  '${_selectedBooks.length} selected',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      if (_selectedBooks.length == widget.books.length) {
+                        _selectedBooks.clear();
+                      } else {
+                        _selectedBooks.clear();
+                        for (final book in widget.books) {
+                          _selectedBooks.add(book.id);
+                        }
+                      }
+                    });
+                  },
+                  child: Text(
+                    _selectedBooks.length == widget.books.length
+                        ? 'Deselect All'
+                        : 'Select All',
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: _deleteSelected,
+                  icon: const Icon(Icons.delete),
+                  label: const Text('Delete'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(8),
+            itemCount: widget.books.length,
+            itemBuilder: (context, index) {
+              final book = widget.books[index];
+              final isSelected = _selectedBooks.contains(book.id);
+
+              return Dismissible(
+                key: Key(book.id),
+                direction: _isMultiSelectMode
+                    ? DismissDirection.none
+                    : DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20),
+                  color: Theme.of(context).colorScheme.error,
+                  child: const Icon(Icons.delete, color: Colors.white),
+                ),
+                confirmDismiss: (direction) async {
+                  return await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('Delete Book'),
+                      content: Text('Delete "${book.title}"?'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                onDismissed: (direction) {
+                  widget.onDelete(book);
+                },
+                child: _BookListTile(
+                  book: book,
+                  onDelete: () => widget.onDelete(book),
+                  onShare: () => widget.onShare(book),
+                  isMultiSelectMode: _isMultiSelectMode,
+                  isSelected: isSelected,
+                  onSelectionChanged: () => _toggleBookSelection(book.id),
+                  onLongPress: () {
+                    if (!_isMultiSelectMode) {
+                      _toggleMultiSelect();
+                      _toggleBookSelection(book.id);
+                    }
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -327,60 +476,80 @@ class _BookListTile extends StatelessWidget {
     required this.book,
     required this.onDelete,
     required this.onShare,
+    this.isMultiSelectMode = false,
+    this.isSelected = false,
+    this.onSelectionChanged,
+    this.onLongPress,
   });
 
   final LibraryBook book;
   final VoidCallback onDelete;
   final VoidCallback onShare;
+  final bool isMultiSelectMode;
+  final bool isSelected;
+  final VoidCallback? onSelectionChanged;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-      child: ListTile(
-        leading: Container(
-          width: 40,
-          height: 56,
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(4),
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: Card(
+        margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+        color: isSelected ? colorScheme.primaryContainer.withOpacity(0.3) : null,
+        child: ListTile(
+          leading: isMultiSelectMode
+              ? Checkbox(
+                  value: isSelected,
+                  onChanged: (_) => onSelectionChanged?.call(),
+                )
+              : Container(
+                  width: 40,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Center(
+                    child: Text(
+                      (book.format ?? '??').toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+          title: Text(
+            book.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-          child: Center(
-            child: Text(
-              (book.format ?? '??').toUpperCase(),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
+          subtitle: Text(
+            book.author ?? 'Unknown author',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ),
-        title: Text(
-          book.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text(
-          book.author ?? 'Unknown author',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: PopupMenuButton<String>(
-          onSelected: (action) {
-            switch (action) {
-              case 'share':
-                onShare();
-              case 'delete':
-                _confirmDelete(context);
-            }
-          },
-          itemBuilder: (context) => [
-            const PopupMenuItem(value: 'share', child: Text('Share')),
-            const PopupMenuItem(value: 'delete', child: Text('Delete')),
-          ],
+          trailing: isMultiSelectMode
+              ? null
+              : PopupMenuButton<String>(
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'share':
+                        onShare();
+                      case 'delete':
+                        _confirmDelete(context);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(value: 'share', child: Text('Share')),
+                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ],
+                ),
+          onTap: isMultiSelectMode ? () => onSelectionChanged?.call() : null,
         ),
       ),
     );

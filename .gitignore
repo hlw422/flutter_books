@@ -43,3 +43,23 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Platform-specific files (regenerate with flutter create)
+/android/
+/ios/
+/linux/
+/macos/
+/web/
+/windows/
+
+# IDE and editor files
+.metadata
+*.iml
+.idea/
+
+# Build and coverage
+/build/
+/coverage/
+
+# Openlib-main reference (not part of main project)
+/Openlib-main/

@@ -1,6 +1,15 @@
 class AppConstants {
   static const String appName = 'Openlib';
-  static const String baseUrl = 'https://annas-archive.se';
+  
+  // 主站点和镜像站点列表
+  static const String baseUrl = 'https://annas-archive.org';
+  static const List<String> mirrorSites = [
+    'https://annas-archive.org',
+    'https://annas-archive.li',
+    'https://annas-archive.gs',
+    'https://annas-archive.se',
+  ];
+  
   static const String defaultUserAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
 

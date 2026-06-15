@@ -16,6 +16,9 @@ final dioProvider = Provider<Dio>((ref) {
 
 class DioClient {
   static final Connectivity _connectivity = Connectivity();
+  static String? _currentBaseUrl;
+
+  static String get currentBaseUrl => _currentBaseUrl ?? AppConstants.baseUrl;
 
   static Dio create({String? userAgent, String? cookie}) {
     final headers = <String, String>{
@@ -26,8 +29,8 @@ class DioClient {
     }
 
     final dio = Dio(BaseOptions(
-      baseUrl: AppConstants.baseUrl,
-      connectTimeout: const Duration(seconds: 30),
+      baseUrl: currentBaseUrl,
+      connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 30),
       headers: headers,
     ));
@@ -51,8 +54,50 @@ class DioClient {
       }
       return await dio.get(path, queryParameters: queryParameters);
     } on DioException catch (e) {
+      // 如果连接失败，尝试其他镜像站点
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout) {
+        return await _tryMirrors(dio, path, queryParameters: queryParameters);
+      }
       throw _handleDioError(e);
     }
+  }
+
+  static Future<Response> _tryMirrors(Dio originalDio, String path,
+      {Map<String, dynamic>? queryParameters}) async {
+    for (final mirror in AppConstants.mirrorSites) {
+      if (mirror == currentBaseUrl) continue;
+      
+      try {
+        if (kDebugMode) {
+          print('Trying mirror: $mirror');
+        }
+        
+        final mirrorDio = Dio(BaseOptions(
+          baseUrl: mirror,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 30),
+          headers: originalDio.options.headers,
+        ));
+        
+        final response = await mirrorDio.get(path, queryParameters: queryParameters);
+        
+        // 成功连接，更新当前使用的站点
+        _currentBaseUrl = mirror;
+        if (kDebugMode) {
+          print('Connected to mirror: $mirror');
+        }
+        
+        return response;
+      } catch (e) {
+        if (kDebugMode) {
+          print('Mirror $mirror failed: $e');
+        }
+        continue;
+      }
+    }
+    
+    throw const NetworkError(message: 'All mirror sites are unavailable. Please check your network or use a VPN.');
   }
 
   static AppError _handleDioError(DioException error) {

@@ -10,6 +10,14 @@ class AppConstants {
     'https://annas-archive.se',
   ];
   
+  // IP 地址直连（当 DNS 解析失败时使用）
+  static const Map<String, String> ipAddresses = {
+    'annas-archive.org': '31.13.73.169',
+    'annas-archive.li': '31.13.73.169',
+    'annas-archive.gs': '31.13.73.169',
+    'annas-archive.se': '31.13.73.169',
+  };
+  
   static const String defaultUserAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
 

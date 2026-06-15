@@ -65,6 +65,7 @@ class DioClient {
 
   static Future<Response> _tryMirrors(Dio originalDio, String path,
       {Map<String, dynamic>? queryParameters}) async {
+    // 首先尝试域名访问
     for (final mirror in AppConstants.mirrorSites) {
       if (mirror == currentBaseUrl) continue;
       
@@ -75,7 +76,7 @@ class DioClient {
         
         final mirrorDio = Dio(BaseOptions(
           baseUrl: mirror,
-          connectTimeout: const Duration(seconds: 10),
+          connectTimeout: const Duration(seconds: 8),
           receiveTimeout: const Duration(seconds: 30),
           headers: originalDio.options.headers,
         ));
@@ -97,7 +98,48 @@ class DioClient {
       }
     }
     
-    throw const NetworkError(message: 'All mirror sites are unavailable. Please check your network or use a VPN.');
+    // 如果所有域名都失败，尝试使用 IP 地址直连
+    if (kDebugMode) {
+      print('All mirrors failed, trying IP address direct connection...');
+    }
+    
+    for (final entry in AppConstants.ipAddresses.entries) {
+      final host = entry.key;
+      final ip = entry.value;
+      
+      try {
+        if (kDebugMode) {
+          print('Trying IP: $ip for host: $host');
+        }
+        
+        final ipDio = Dio(BaseOptions(
+          baseUrl: 'https://$ip',
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 30),
+          headers: {
+            ...originalDio.options.headers,
+            'Host': host,
+          },
+        ));
+        
+        final response = await ipDio.get(path, queryParameters: queryParameters);
+        
+        // 成功连接
+        _currentBaseUrl = 'https://$ip';
+        if (kDebugMode) {
+          print('Connected via IP: $ip');
+        }
+        
+        return response;
+      } catch (e) {
+        if (kDebugMode) {
+          print('IP $ip failed: $e');
+        }
+        continue;
+      }
+    }
+    
+    throw const NetworkError(message: '无法连接到服务器。请检查网络连接或使用 VPN/代理。\nAll connection attempts failed. Please check your network or use a VPN.');
   }
 
   static AppError _handleDioError(DioException error) {

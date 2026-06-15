@@ -2,10 +2,17 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 part 'database_service.g.dart';
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(() => db.close());
+  return db;
+});
 
 class LibraryBooks extends Table {
   TextColumn get id => text()();
@@ -23,7 +30,15 @@ class LibraryBooks extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [LibraryBooks])
+class BookPositions extends Table {
+  TextColumn get fileName => text()();
+  RealColumn get position => real().withDefault(const Constant(0.0))();
+
+  @override
+  Set<Column> get primaryKey => {fileName};
+}
+
+@DriftDatabase(tables: [LibraryBooks, BookPositions])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -82,6 +97,25 @@ class AppDatabase extends _$AppDatabase {
     return searchQuery.get();
   }
 
+  Future<double?> getBookPosition(String fileName) async {
+    final row = await (select(bookPositions)
+          ..where((t) => t.fileName.equals(fileName)))
+        .getSingleOrNull();
+    return row?.position;
+  }
+
+  Future<void> saveBookPosition(String fileName, double position) async {
+    await into(bookPositions).insert(
+      BookPositionsCompanion.insert(
+        fileName: fileName,
+        position: Value(position),
+      ),
+      onConflict: DoUpdate((old) => BookPositionsCompanion(
+        position: Value(position),
+      )),
+    );
+  }
+
   void _applySort(
     SimpleSelectStatement<LibraryBooks, LibraryBook> query,
     LibrarySort sort,
@@ -116,6 +150,6 @@ LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'openlib.sqlite'));
-    return NativeDatabase(file);
+    return NativeDatabase.createInBackground(file);
   });
 }

@@ -608,15 +608,234 @@ class LibraryBooksCompanion extends UpdateCompanion<LibraryBook> {
   }
 }
 
+class $BookPositionsTable extends BookPositions
+    with TableInfo<$BookPositionsTable, BookPosition> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BookPositionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<double> position = GeneratedColumn<double>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [fileName, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'book_positions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BookPosition> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {fileName};
+  @override
+  BookPosition map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BookPosition(
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $BookPositionsTable createAlias(String alias) {
+    return $BookPositionsTable(attachedDatabase, alias);
+  }
+}
+
+class BookPosition extends DataClass implements Insertable<BookPosition> {
+  final String fileName;
+  final double position;
+  const BookPosition({required this.fileName, required this.position});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['file_name'] = Variable<String>(fileName);
+    map['position'] = Variable<double>(position);
+    return map;
+  }
+
+  BookPositionsCompanion toCompanion(bool nullToAbsent) {
+    return BookPositionsCompanion(
+      fileName: Value(fileName),
+      position: Value(position),
+    );
+  }
+
+  factory BookPosition.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BookPosition(
+      fileName: serializer.fromJson<String>(json['fileName']),
+      position: serializer.fromJson<double>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'fileName': serializer.toJson<String>(fileName),
+      'position': serializer.toJson<double>(position),
+    };
+  }
+
+  BookPosition copyWith({String? fileName, double? position}) => BookPosition(
+    fileName: fileName ?? this.fileName,
+    position: position ?? this.position,
+  );
+  BookPosition copyWithCompanion(BookPositionsCompanion data) {
+    return BookPosition(
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookPosition(')
+          ..write('fileName: $fileName, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(fileName, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BookPosition &&
+          other.fileName == this.fileName &&
+          other.position == this.position);
+}
+
+class BookPositionsCompanion extends UpdateCompanion<BookPosition> {
+  final Value<String> fileName;
+  final Value<double> position;
+  final Value<int> rowid;
+  const BookPositionsCompanion({
+    this.fileName = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BookPositionsCompanion.insert({
+    required String fileName,
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : fileName = Value(fileName);
+  static Insertable<BookPosition> custom({
+    Expression<String>? fileName,
+    Expression<double>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (fileName != null) 'file_name': fileName,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BookPositionsCompanion copyWith({
+    Value<String>? fileName,
+    Value<double>? position,
+    Value<int>? rowid,
+  }) {
+    return BookPositionsCompanion(
+      fileName: fileName ?? this.fileName,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<double>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookPositionsCompanion(')
+          ..write('fileName: $fileName, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $LibraryBooksTable libraryBooks = $LibraryBooksTable(this);
+  late final $BookPositionsTable bookPositions = $BookPositionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [libraryBooks];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    libraryBooks,
+    bookPositions,
+  ];
 }
 
 typedef $$LibraryBooksTableCreateCompanionBuilder =
@@ -916,10 +1135,155 @@ typedef $$LibraryBooksTableProcessedTableManager =
       LibraryBook,
       PrefetchHooks Function()
     >;
+typedef $$BookPositionsTableCreateCompanionBuilder =
+    BookPositionsCompanion Function({
+      required String fileName,
+      Value<double> position,
+      Value<int> rowid,
+    });
+typedef $$BookPositionsTableUpdateCompanionBuilder =
+    BookPositionsCompanion Function({
+      Value<String> fileName,
+      Value<double> position,
+      Value<int> rowid,
+    });
+
+class $$BookPositionsTableFilterComposer
+    extends Composer<_$AppDatabase, $BookPositionsTable> {
+  $$BookPositionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BookPositionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BookPositionsTable> {
+  $$BookPositionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BookPositionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BookPositionsTable> {
+  $$BookPositionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<double> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+}
+
+class $$BookPositionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BookPositionsTable,
+          BookPosition,
+          $$BookPositionsTableFilterComposer,
+          $$BookPositionsTableOrderingComposer,
+          $$BookPositionsTableAnnotationComposer,
+          $$BookPositionsTableCreateCompanionBuilder,
+          $$BookPositionsTableUpdateCompanionBuilder,
+          (
+            BookPosition,
+            BaseReferences<_$AppDatabase, $BookPositionsTable, BookPosition>,
+          ),
+          BookPosition,
+          PrefetchHooks Function()
+        > {
+  $$BookPositionsTableTableManager(_$AppDatabase db, $BookPositionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BookPositionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BookPositionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BookPositionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> fileName = const Value.absent(),
+                Value<double> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookPositionsCompanion(
+                fileName: fileName,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String fileName,
+                Value<double> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BookPositionsCompanion.insert(
+                fileName: fileName,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BookPositionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BookPositionsTable,
+      BookPosition,
+      $$BookPositionsTableFilterComposer,
+      $$BookPositionsTableOrderingComposer,
+      $$BookPositionsTableAnnotationComposer,
+      $$BookPositionsTableCreateCompanionBuilder,
+      $$BookPositionsTableUpdateCompanionBuilder,
+      (
+        BookPosition,
+        BaseReferences<_$AppDatabase, $BookPositionsTable, BookPosition>,
+      ),
+      BookPosition,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
   $$LibraryBooksTableTableManager get libraryBooks =>
       $$LibraryBooksTableTableManager(_db, _db.libraryBooks);
+  $$BookPositionsTableTableManager get bookPositions =>
+      $$BookPositionsTableTableManager(_db, _db.bookPositions);
 }

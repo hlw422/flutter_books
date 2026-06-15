@@ -1,7 +1,13 @@
 import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter_open_lib/features/my_library/domain/entities/library_book.dart';
 import 'package:flutter_open_lib/shared/services/database_service.dart' as db;
+
+final localDatasourceProvider = Provider<LocalDatasource>((ref) {
+  final database = ref.watch(db.databaseProvider);
+  return LocalDatasource(database);
+});
 
 class LocalDatasource {
   final db.AppDatabase _db;

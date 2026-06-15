@@ -6,7 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:flutter_open_lib/shared/services/database_service.dart';
+import 'package:flutter_open_lib/features/book_reader/domain/usecases/manage_reading_position.dart';
+import 'package:flutter_open_lib/features/settings/domain/usecases/manage_settings.dart';
 
 class EpubReaderPage extends ConsumerStatefulWidget {
   const EpubReaderPage({
@@ -25,7 +26,8 @@ class EpubReaderPage extends ConsumerStatefulWidget {
 class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
   late EpubController _epubController;
   String? _lastCfi;
-  int _currentChapter = 0;
+  String? _savedCfi;
+  bool _positionRestored = false;
 
   String get _fileName => p.basename(widget.filePath);
 
@@ -35,12 +37,25 @@ class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
     _epubController = EpubController(
       document: EpubDocument.openFile(File(widget.filePath)),
     );
+    _loadSavedPosition();
+  }
+
+  Future<void> _loadSavedPosition() async {
+    final useCase = ref.read(manageReadingPositionProvider);
+    final position = await useCase.getPosition(_fileName);
+    if (position != null && position.isNotEmpty && mounted) {
+      setState(() {
+        _savedCfi = position;
+      });
+    }
   }
 
   @override
   void deactivate() {
     if (Platform.isAndroid || Platform.isIOS) {
-      _savePosition();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _savePosition();
+      });
     }
     super.deactivate();
   }
@@ -53,8 +68,8 @@ class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
 
   Future<void> _savePosition() async {
     if (_lastCfi != null && _lastCfi!.isNotEmpty) {
-      final db = ref.read(databaseProvider);
-      await db.saveBookPosition(_fileName, _currentChapter.toDouble());
+      final useCase = ref.read(manageReadingPositionProvider);
+      await useCase.savePosition(_fileName, _lastCfi!);
     }
   }
 
@@ -68,6 +83,7 @@ class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final settings = ref.watch(manageSettingsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -93,14 +109,28 @@ class _EpubReaderPageState extends ConsumerState<EpubReaderPage> {
       ),
       body: EpubView(
         controller: _epubController,
-            onChapterChanged: (value) {
-              _lastCfi = _epubController.generateEpubCfi();
-              if (value != null) {
-                _currentChapter = value.chapterNumber;
+        onDocumentLoaded: (document) {
+          if (!_positionRestored &&
+              _savedCfi != null &&
+              _savedCfi!.isNotEmpty) {
+            _positionRestored = true;
+            Future.delayed(const Duration(milliseconds: 20), () {
+              if (mounted) {
+                _epubController.gotoEpubCfi(_savedCfi!);
               }
-            },
+            });
+          }
+        },
+        onChapterChanged: (value) {
+          _lastCfi = _epubController.generateEpubCfi();
+        },
         builders: EpubViewBuilders<DefaultBuilderOptions>(
-          options: const DefaultBuilderOptions(),
+          options: DefaultBuilderOptions(
+            textStyle: TextStyle(
+              fontSize: settings.getFontSize(),
+              height: settings.getLineSpacing(),
+            ),
+          ),
           chapterDividerBuilder: (_) => const Divider(),
         ),
       ),

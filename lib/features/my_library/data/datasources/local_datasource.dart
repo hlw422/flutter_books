@@ -59,6 +59,14 @@ class LocalDatasource {
     return _db.bookExists(id);
   }
 
+  Future<String?> getBookPosition(String fileName) {
+    return _db.getBookPosition(fileName);
+  }
+
+  Future<void> saveBookPosition(String fileName, String position) {
+    return _db.saveBookPosition(fileName, position);
+  }
+
   Future<List<LibraryBook>> searchBooks(
     String query, {
     db.LibrarySort sort = db.LibrarySort.dateAddedDesc,

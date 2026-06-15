@@ -9,11 +9,14 @@ import 'package:flutter_open_lib/core/errors/app_error.dart';
 import 'package:flutter_open_lib/features/book_details/data/repositories/book_details_repository_impl.dart';
 import 'package:flutter_open_lib/features/book_details/domain/entities/book_details.dart';
 import 'package:flutter_open_lib/features/book_details/domain/usecases/get_book_details.dart';
-import 'package:flutter_open_lib/features/book_download/data/repositories/download_repository_impl.dart'
-    as dl;
+import 'package:flutter_open_lib/features/book_download/domain/entities/download_progress.dart';
 import 'package:flutter_open_lib/features/book_download/presentation/providers/download_providers.dart';
+import 'package:flutter_open_lib/features/book_reader/presentation/pages/epub_reader_page.dart';
+import 'package:flutter_open_lib/features/book_reader/presentation/pages/pdf_reader_page.dart';
 import 'package:flutter_open_lib/features/book_search/domain/entities/book.dart';
 import 'package:flutter_open_lib/features/book_search/presentation/widgets/book_card.dart';
+import 'package:flutter_open_lib/features/my_library/data/repositories/library_repository_impl.dart';
+import 'package:flutter_open_lib/features/my_library/domain/entities/library_book.dart';
 
 final _getBookDetailsUseCaseProvider = Provider<GetBookDetails>((ref) {
   final repository = ref.watch(bookDetailsRepositoryProvider);
@@ -279,6 +282,36 @@ class _DownloadSection extends ConsumerStatefulWidget {
 class _DownloadSectionState extends ConsumerState<_DownloadSection> {
   bool _isDownloading = false;
 
+  Future<void> _openReader() async {
+    final format = widget.details.format.toLowerCase();
+    final md5 = widget.details.id;
+    final fileName = '$md5.$format';
+    final useCase = ref.read(downloadUseCaseProvider);
+    final filePath = await useCase.getDownloadPath(fileName);
+
+    if (!mounted) return;
+
+    if (format == 'epub') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => EpubReaderPage(
+            filePath: filePath,
+            title: widget.details.title,
+          ),
+        ),
+      );
+    } else if (format == 'pdf') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PdfReaderPage(
+            filePath: filePath,
+            title: widget.details.title,
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _startDownload() async {
     final mirror = widget.details.mirror;
     if (mirror == null || mirror.isEmpty) {
@@ -308,11 +341,26 @@ class _DownloadSectionState extends ConsumerState<_DownloadSection> {
       );
 
       if (mounted) {
-        if (result.state == dl.DownloadState.completed) {
+        if (result.state == DownloadState.completed) {
+          final libraryRepo = ref.read(libraryRepositoryProvider);
+          final book = widget.details;
+          await libraryRepo.insertBook(LibraryBook(
+            id: book.id,
+            title: book.title,
+            author: book.author,
+            thumbnail: book.thumbnail,
+            link: book.link,
+            publisher: book.publisher,
+            info: book.info,
+            format: book.format.toLowerCase(),
+            description: book.description,
+            addedAt: DateTime.now(),
+          ));
+
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Book downloaded successfully')),
           );
-        } else if (result.state == dl.DownloadState.failed) {
+        } else if (result.state == DownloadState.failed) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(result.errorMessage ?? 'Download failed'),
@@ -324,7 +372,7 @@ class _DownloadSectionState extends ConsumerState<_DownloadSection> {
       if (mounted) {
         setState(() => _isDownloading = false);
         ref.read(downloadProgressProvider.notifier).state =
-            const dl.BookDownloadProgress();
+            const BookDownloadProgress();
       }
     }
   }
@@ -338,6 +386,7 @@ class _DownloadSectionState extends ConsumerState<_DownloadSection> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final downloadProgress = ref.watch(downloadProgressProvider);
+    final isDownloaded = ref.watch(bookDownloadedProvider(widget.details.id));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,15 +406,42 @@ class _DownloadSectionState extends ConsumerState<_DownloadSection> {
             onCancel: _cancelDownload,
           ),
         ] else ...[
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: widget.details.format != 'unknown'
-                  ? _startDownload
-                  : null,
-              icon: const Icon(Icons.download_rounded),
-              label: Text(
-                'Download ${widget.details.format.toUpperCase()}',
+          isDownloaded.when(
+            data: (downloaded) {
+              if (downloaded) {
+                return SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _openReader,
+                    icon: const Icon(Icons.menu_book_rounded),
+                    label: const Text('Read Book'),
+                  ),
+                );
+              }
+              return SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: widget.details.format != 'unknown'
+                      ? _startDownload
+                      : null,
+                  icon: const Icon(Icons.download_rounded),
+                  label: Text(
+                    'Download ${widget.details.format.toUpperCase()}',
+                  ),
+                ),
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, __) => SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: widget.details.format != 'unknown'
+                    ? _startDownload
+                    : null,
+                icon: const Icon(Icons.download_rounded),
+                label: Text(
+                  'Download ${widget.details.format.toUpperCase()}',
+                ),
               ),
             ),
           ),
@@ -381,7 +457,7 @@ class _DownloadProgressView extends StatelessWidget {
     required this.onCancel,
   });
 
-  final dl.BookDownloadProgress progress;
+  final BookDownloadProgress progress;
   final VoidCallback onCancel;
 
   String _formatBytes(int bytes) {
@@ -407,7 +483,7 @@ class _DownloadProgressView extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (progress.state == dl.DownloadState.downloading)
+              if (progress.state == DownloadState.downloading)
                 SizedBox(
                   width: 16,
                   height: 16,
@@ -416,18 +492,18 @@ class _DownloadProgressView extends StatelessWidget {
                     color: colorScheme.secondary,
                   ),
                 )
-              else if (progress.state == dl.DownloadState.completed)
+              else if (progress.state == DownloadState.completed)
                 Icon(Icons.check_circle, size: 16, color: colorScheme.primary)
-              else if (progress.state == dl.DownloadState.failed)
+              else if (progress.state == DownloadState.failed)
                 Icon(Icons.error, size: 16, color: colorScheme.error),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  progress.state == dl.DownloadState.downloading
+                  progress.state == DownloadState.downloading
                       ? 'Downloading...'
-                      : progress.state == dl.DownloadState.completed
+                      : progress.state == DownloadState.completed
                           ? 'Download complete'
-                          : progress.state == dl.DownloadState.failed
+                          : progress.state == DownloadState.failed
                               ? 'Download failed'
                               : 'Preparing...',
                   style: TextStyle(
@@ -439,7 +515,7 @@ class _DownloadProgressView extends StatelessWidget {
               ),
             ],
           ),
-          if (progress.state == dl.DownloadState.downloading) ...[
+          if (progress.state == DownloadState.downloading) ...[
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
@@ -472,7 +548,7 @@ class _DownloadProgressView extends StatelessWidget {
               ],
             ),
           ],
-          if (progress.checksumState == dl.ChecksumState.verifying) ...[
+          if (progress.checksumState == ChecksumState.verifying) ...[
             const SizedBox(height: 8),
             Row(
               children: [
@@ -494,7 +570,7 @@ class _DownloadProgressView extends StatelessWidget {
                 ),
               ],
             ),
-          ] else if (progress.checksumState == dl.ChecksumState.failed) ...[
+          ] else if (progress.checksumState == ChecksumState.failed) ...[
             const SizedBox(height: 8),
             Row(
               children: [
@@ -512,7 +588,7 @@ class _DownloadProgressView extends StatelessWidget {
               ],
             ),
           ],
-          if (progress.state == dl.DownloadState.downloading) ...[
+          if (progress.state == DownloadState.downloading) ...[
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,

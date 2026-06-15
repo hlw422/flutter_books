@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:flutter_open_lib/features/my_library/data/datasources/local_datasource.dart';
 import 'package:flutter_open_lib/features/my_library/domain/entities/library_book.dart';
 import 'package:flutter_open_lib/features/my_library/presentation/providers/library_providers.dart';
 import 'package:flutter_open_lib/shared/services/database_service.dart' show LibrarySort;
@@ -39,8 +38,8 @@ class _MyLibraryPageState extends ConsumerState<MyLibraryPage> {
   }
 
   Future<void> _deleteBook(LibraryBook book) async {
-    final datasource = ref.read(localDatasourceProvider);
-    await datasource.deleteBook(book.id);
+    final useCase = ref.read(deleteLibraryBookUseCaseProvider);
+    await useCase(book);
     ref.invalidate(libraryBooksProvider);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

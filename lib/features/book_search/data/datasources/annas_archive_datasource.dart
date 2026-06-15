@@ -31,7 +31,7 @@ class AnnasArchiveDatasource {
     String fileType = '',
     String sort = '',
   }) {
-    final encodedQuery = query.replaceAll(' ', '+');
+    final encodedQuery = Uri.encodeQueryComponent(query);
     return '${AppConstants.baseUrl}/search?index=&q=$encodedQuery&content=$contentType&ext=$fileType&sort=$sort';
   }
 

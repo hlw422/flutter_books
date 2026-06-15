@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter_open_lib/features/book_download/data/repositories/download_repository_impl.dart';
+import 'package:flutter_open_lib/features/book_download/domain/entities/download_progress.dart';
 import 'package:flutter_open_lib/features/book_download/domain/usecases/download_book.dart';
 
 final downloadUseCaseProvider = Provider<DownloadBook>((ref) {

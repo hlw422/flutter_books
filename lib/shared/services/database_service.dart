@@ -32,7 +32,7 @@ class LibraryBooks extends Table {
 
 class BookPositions extends Table {
   TextColumn get fileName => text()();
-  RealColumn get position => real().withDefault(const Constant(0.0))();
+  TextColumn get position => text().withDefault(const Constant(''))();
 
   @override
   Set<Column> get primaryKey => {fileName};
@@ -43,7 +43,18 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.deleteTable('book_positions');
+            await m.createTable(bookPositions);
+          }
+        },
+      );
 
   Future<List<LibraryBook>> getAllBooks({
     LibrarySort sort = LibrarySort.dateAddedDesc,
@@ -97,14 +108,14 @@ class AppDatabase extends _$AppDatabase {
     return searchQuery.get();
   }
 
-  Future<double?> getBookPosition(String fileName) async {
+  Future<String?> getBookPosition(String fileName) async {
     final row = await (select(bookPositions)
           ..where((t) => t.fileName.equals(fileName)))
         .getSingleOrNull();
     return row?.position;
   }
 
-  Future<void> saveBookPosition(String fileName, double position) async {
+  Future<void> saveBookPosition(String fileName, String position) async {
     await into(bookPositions).insert(
       BookPositionsCompanion.insert(
         fileName: fileName,

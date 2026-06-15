@@ -629,13 +629,13 @@ class $BookPositionsTable extends BookPositions
     'position',
   );
   @override
-  late final GeneratedColumn<double> position = GeneratedColumn<double>(
+  late final GeneratedColumn<String> position = GeneratedColumn<String>(
     'position',
     aliasedName,
     false,
-    type: DriftSqlType.double,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0.0),
+    defaultValue: const Constant(''),
   );
   @override
   List<GeneratedColumn> get $columns => [fileName, position];
@@ -679,7 +679,7 @@ class $BookPositionsTable extends BookPositions
         data['${effectivePrefix}file_name'],
       )!,
       position: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
+        DriftSqlType.string,
         data['${effectivePrefix}position'],
       )!,
     );
@@ -693,13 +693,13 @@ class $BookPositionsTable extends BookPositions
 
 class BookPosition extends DataClass implements Insertable<BookPosition> {
   final String fileName;
-  final double position;
+  final String position;
   const BookPosition({required this.fileName, required this.position});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['file_name'] = Variable<String>(fileName);
-    map['position'] = Variable<double>(position);
+    map['position'] = Variable<String>(position);
     return map;
   }
 
@@ -717,7 +717,7 @@ class BookPosition extends DataClass implements Insertable<BookPosition> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return BookPosition(
       fileName: serializer.fromJson<String>(json['fileName']),
-      position: serializer.fromJson<double>(json['position']),
+      position: serializer.fromJson<String>(json['position']),
     );
   }
   @override
@@ -725,11 +725,11 @@ class BookPosition extends DataClass implements Insertable<BookPosition> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'fileName': serializer.toJson<String>(fileName),
-      'position': serializer.toJson<double>(position),
+      'position': serializer.toJson<String>(position),
     };
   }
 
-  BookPosition copyWith({String? fileName, double? position}) => BookPosition(
+  BookPosition copyWith({String? fileName, String? position}) => BookPosition(
     fileName: fileName ?? this.fileName,
     position: position ?? this.position,
   );
@@ -761,7 +761,7 @@ class BookPosition extends DataClass implements Insertable<BookPosition> {
 
 class BookPositionsCompanion extends UpdateCompanion<BookPosition> {
   final Value<String> fileName;
-  final Value<double> position;
+  final Value<String> position;
   final Value<int> rowid;
   const BookPositionsCompanion({
     this.fileName = const Value.absent(),
@@ -775,7 +775,7 @@ class BookPositionsCompanion extends UpdateCompanion<BookPosition> {
   }) : fileName = Value(fileName);
   static Insertable<BookPosition> custom({
     Expression<String>? fileName,
-    Expression<double>? position,
+    Expression<String>? position,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -787,7 +787,7 @@ class BookPositionsCompanion extends UpdateCompanion<BookPosition> {
 
   BookPositionsCompanion copyWith({
     Value<String>? fileName,
-    Value<double>? position,
+    Value<String>? position,
     Value<int>? rowid,
   }) {
     return BookPositionsCompanion(
@@ -804,7 +804,7 @@ class BookPositionsCompanion extends UpdateCompanion<BookPosition> {
       map['file_name'] = Variable<String>(fileName.value);
     }
     if (position.present) {
-      map['position'] = Variable<double>(position.value);
+      map['position'] = Variable<String>(position.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -1138,13 +1138,13 @@ typedef $$LibraryBooksTableProcessedTableManager =
 typedef $$BookPositionsTableCreateCompanionBuilder =
     BookPositionsCompanion Function({
       required String fileName,
-      Value<double> position,
+      Value<String> position,
       Value<int> rowid,
     });
 typedef $$BookPositionsTableUpdateCompanionBuilder =
     BookPositionsCompanion Function({
       Value<String> fileName,
-      Value<double> position,
+      Value<String> position,
       Value<int> rowid,
     });
 
@@ -1162,7 +1162,7 @@ class $$BookPositionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get position => $composableBuilder(
+  ColumnFilters<String> get position => $composableBuilder(
     column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
@@ -1182,7 +1182,7 @@ class $$BookPositionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get position => $composableBuilder(
+  ColumnOrderings<String> get position => $composableBuilder(
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
@@ -1200,7 +1200,7 @@ class $$BookPositionsTableAnnotationComposer
   GeneratedColumn<String> get fileName =>
       $composableBuilder(column: $table.fileName, builder: (column) => column);
 
-  GeneratedColumn<double> get position =>
+  GeneratedColumn<String> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
 }
 
@@ -1236,7 +1236,7 @@ class $$BookPositionsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> fileName = const Value.absent(),
-                Value<double> position = const Value.absent(),
+                Value<String> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BookPositionsCompanion(
                 fileName: fileName,
@@ -1246,7 +1246,7 @@ class $$BookPositionsTableTableManager
           createCompanionCallback:
               ({
                 required String fileName,
-                Value<double> position = const Value.absent(),
+                Value<String> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BookPositionsCompanion.insert(
                 fileName: fileName,

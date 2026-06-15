@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
-import 'package:flutter_open_lib/features/book_download/data/repositories/download_repository_impl.dart';
+import 'package:flutter_open_lib/features/book_download/domain/entities/download_progress.dart';
+import 'package:flutter_open_lib/features/book_download/domain/repositories/download_repository.dart';
 
 class DownloadBook {
   final DownloadRepository _repository;

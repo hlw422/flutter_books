@@ -8,73 +8,27 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter_open_lib/core/constants/app_constants.dart';
 import 'package:flutter_open_lib/core/network/dio_client.dart';
-
-enum DownloadState { idle, downloading, completed, failed, cancelled }
-
-enum ChecksumState { idle, verifying, success, failed }
-
-class BookDownloadProgress {
-  final DownloadState state;
-  final double progress;
-  final int receivedBytes;
-  final int totalBytes;
-  final ChecksumState checksumState;
-  final String? errorMessage;
-
-  const BookDownloadProgress({
-    this.state = DownloadState.idle,
-    this.progress = 0.0,
-    this.receivedBytes = 0,
-    this.totalBytes = 0,
-    this.checksumState = ChecksumState.idle,
-    this.errorMessage,
-  });
-
-  BookDownloadProgress copyWith({
-    DownloadState? state,
-    double? progress,
-    int? receivedBytes,
-    int? totalBytes,
-    ChecksumState? checksumState,
-    String? errorMessage,
-  }) {
-    return BookDownloadProgress(
-      state: state ?? this.state,
-      progress: progress ?? this.progress,
-      receivedBytes: receivedBytes ?? this.receivedBytes,
-      totalBytes: totalBytes ?? this.totalBytes,
-      checksumState: checksumState ?? this.checksumState,
-      errorMessage: errorMessage,
-    );
-  }
-}
+import 'package:flutter_open_lib/features/book_download/domain/entities/download_progress.dart';
+import 'package:flutter_open_lib/features/book_download/domain/repositories/download_repository.dart';
+import 'package:flutter_open_lib/features/settings/domain/usecases/manage_settings.dart';
 
 final downloadRepositoryProvider = Provider<DownloadRepository>((ref) {
   final dio = ref.watch(dioProvider);
-  return DownloadRepositoryImpl(dio);
+  final settings = ref.watch(manageSettingsProvider);
+  return DownloadRepositoryImpl(dio, storagePath: settings.getStoragePath());
 });
-
-abstract class DownloadRepository {
-  Future<String> getDownloadPath(String fileName);
-  Future<bool> fileExists(String md5, String format);
-  Future<BookDownloadProgress> downloadBook({
-    required List<String> mirrors,
-    required String md5,
-    required String format,
-    void Function(BookDownloadProgress progress)? onProgress,
-    CancelToken? cancelToken,
-  });
-  Future<bool> verifyChecksum(String md5, String format);
-  Future<void> deleteBook(String md5, String format);
-}
 
 class DownloadRepositoryImpl implements DownloadRepository {
   final Dio _dio;
+  final String? storagePath;
 
-  DownloadRepositoryImpl(this._dio);
+  DownloadRepositoryImpl(this._dio, {this.storagePath});
 
   @override
   Future<String> getDownloadPath(String fileName) async {
+    if (storagePath != null && storagePath!.isNotEmpty) {
+      return p.join(storagePath!, fileName);
+    }
     final dir = await getApplicationDocumentsDirectory();
     return p.join(dir.path, 'books', fileName);
   }

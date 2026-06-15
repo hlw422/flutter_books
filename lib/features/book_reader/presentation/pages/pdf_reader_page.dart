@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:flutter_open_lib/shared/services/database_service.dart';
+import 'package:flutter_open_lib/features/book_reader/domain/usecases/manage_reading_position.dart';
 
 class PdfReaderPage extends ConsumerStatefulWidget {
   const PdfReaderPage({
@@ -33,15 +33,17 @@ class _PdfReaderPageState extends ConsumerState<PdfReaderPage> {
   @override
   void deactivate() {
     if (Platform.isAndroid || Platform.isIOS) {
-      _savePosition();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _savePosition();
+      });
     }
     super.deactivate();
   }
 
   Future<void> _savePosition() async {
     if (_currentPage > 0) {
-      final db = ref.read(databaseProvider);
-      await db.saveBookPosition(_fileName, _currentPage.toDouble());
+      final useCase = ref.read(manageReadingPositionProvider);
+      await useCase.savePosition(_fileName, _currentPage.toString());
     }
   }
 
@@ -104,11 +106,11 @@ class _PdfReaderPageState extends ConsumerState<PdfReaderPage> {
   }
 
   Widget _buildPdfViewer(BuildContext context) {
-    final db = ref.watch(databaseProvider);
+    final useCase = ref.watch(manageReadingPositionProvider);
     final colorScheme = Theme.of(context).colorScheme;
 
-    return FutureBuilder<double?>(
-      future: db.getBookPosition(_fileName),
+    return FutureBuilder<String?>(
+      future: useCase.getPosition(_fileName),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Center(
@@ -116,7 +118,7 @@ class _PdfReaderPageState extends ConsumerState<PdfReaderPage> {
           );
         }
 
-        final initialPage = snapshot.hasData ? snapshot.data!.toInt() : 0;
+        final initialPage = snapshot.hasData ? int.tryParse(snapshot.data!) ?? 0 : 0;
 
         return PDFView(
           filePath: widget.filePath,

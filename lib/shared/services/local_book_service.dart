@@ -23,7 +23,7 @@ class LocalBookService {
       // 选择文件
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'epub', 'cbr', 'cbz'],
+        allowedExtensions: ['pdf', 'epub', 'cbr', 'cbz', 'txt', 'mobi'],
         allowMultiple: false,
       );
 
@@ -107,7 +107,7 @@ class LocalBookService {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['pdf', 'epub', 'cbr', 'cbz'],
+        allowedExtensions: ['pdf', 'epub', 'cbr', 'cbz', 'txt', 'mobi'],
         allowMultiple: true,
       );
 

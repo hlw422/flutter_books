@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_file/open_file.dart';
 
+import 'package:flutter_open_lib/features/book_reader/presentation/pages/epub_reader_page.dart';
+import 'package:flutter_open_lib/features/book_reader/presentation/pages/pdf_reader_page.dart';
 import 'package:flutter_open_lib/features/my_library/domain/entities/library_book.dart';
 import 'package:flutter_open_lib/features/my_library/presentation/providers/library_providers.dart';
 import 'package:flutter_open_lib/shared/services/database_service.dart' show LibrarySort;
@@ -52,6 +57,61 @@ class _MyLibraryPageState extends ConsumerState<MyLibraryPage> {
   Future<void> _shareBook(LibraryBook book) async {
     final shareService = ref.read(shareServiceProvider);
     await shareService.shareBook(book);
+  }
+
+  void _openBook(LibraryBook book) {
+    final format = (book.format ?? '').toLowerCase();
+    final filePath = book.link;
+
+    if (format == 'epub') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => EpubReaderPage(
+            filePath: filePath,
+            title: book.title,
+          ),
+        ),
+      );
+    } else if (format == 'pdf') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PdfReaderPage(
+            filePath: filePath,
+            title: book.title,
+          ),
+        ),
+      );
+    } else {
+      // 对于其他格式，使用外部应用打开
+      _openWithExternalApp(filePath);
+    }
+  }
+
+  Future<void> _openWithExternalApp(String filePath) async {
+    try {
+      final file = File(filePath);
+      if (!await file.exists()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('File not found')),
+          );
+        }
+        return;
+      }
+
+      final result = await OpenFile.open(filePath);
+      if (result.type != ResultType.done && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cannot open file: ${result.message}')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error opening file: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _importBook() async {
@@ -246,6 +306,7 @@ class _MyLibraryPageState extends ConsumerState<MyLibraryPage> {
             books: books,
             onDelete: _deleteBook,
             onShare: _shareBook,
+            onBookTap: _openBook,
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -299,11 +360,13 @@ class _BookList extends StatefulWidget {
     required this.books,
     required this.onDelete,
     required this.onShare,
+    required this.onBookTap,
   });
 
   final List<LibraryBook> books;
   final ValueChanged<LibraryBook> onDelete;
   final ValueChanged<LibraryBook> onShare;
+  final ValueChanged<LibraryBook> onBookTap;
 
   @override
   State<_BookList> createState() => _BookListState();
@@ -461,6 +524,7 @@ class _BookListState extends State<_BookList> {
                       _toggleBookSelection(book.id);
                     }
                   },
+                  onTap: () => widget.onBookTap(book),
                 ),
               );
             },
@@ -489,6 +553,7 @@ class _BookListTile extends StatelessWidget {
   final bool isSelected;
   final VoidCallback? onSelectionChanged;
   final VoidCallback? onLongPress;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -496,6 +561,7 @@ class _BookListTile extends StatelessWidget {
 
     return GestureDetector(
       onLongPress: onLongPress,
+      onTap: onTap,
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
         color: isSelected ? colorScheme.primaryContainer.withOpacity(0.3) : null,
@@ -535,23 +601,36 @@ class _BookListTile extends StatelessWidget {
           ),
           trailing: isMultiSelectMode
               ? null
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      color: colorScheme.error,
-                      onPressed: () => _confirmDelete(context),
-                      tooltip: 'Delete',
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.share_outlined),
-                      onPressed: onShare,
-                      tooltip: 'Share',
-                    ),
-                  ],
+              : SizedBox(
+                  width: 96,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 22),
+                        color: colorScheme.error,
+                        onPressed: () => _confirmDelete(context),
+                        tooltip: 'Delete',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.share_outlined, size: 22),
+                        onPressed: onShare,
+                        tooltip: 'Share',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-          onTap: isMultiSelectMode ? () => onSelectionChanged?.call() : null,
+          onTap: isMultiSelectMode ? () => onSelectionChanged?.call() : onTap,
         ),
       ),
     );

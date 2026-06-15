@@ -1,9 +1,11 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_file/open_file.dart';
 
 import 'package:flutter_open_lib/core/errors/app_error.dart';
 import 'package:flutter_open_lib/features/book_details/data/repositories/book_details_repository_impl.dart';
@@ -309,6 +311,37 @@ class _DownloadSectionState extends ConsumerState<_DownloadSection> {
           ),
         ),
       );
+    } else {
+      // 对于其他格式（mobi, txt, cbr, cbz），使用外部应用打开
+      _openWithExternalApp(filePath, format);
+    }
+  }
+
+  Future<void> _openWithExternalApp(String filePath, String format) async {
+    try {
+      final file = File(filePath);
+      if (!await file.exists()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('File not found')),
+          );
+        }
+        return;
+      }
+
+      // 使用 open_file 包打开文件
+      final result = await OpenFile.open(filePath);
+      if (result.type != ResultType.done && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cannot open file: ${result.message}')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error opening file: $e')),
+        );
+      }
     }
   }
 

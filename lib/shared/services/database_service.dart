@@ -1,0 +1,121 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+part 'database_service.g.dart';
+
+class LibraryBooks extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+  TextColumn get author => text().nullable()();
+  TextColumn get thumbnail => text().nullable()();
+  TextColumn get link => text()();
+  TextColumn get publisher => text().nullable()();
+  TextColumn get info => text().nullable()();
+  TextColumn get format => text().nullable()();
+  TextColumn get description => text().nullable()();
+  DateTimeColumn get addedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [LibraryBooks])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase() : super(_openConnection());
+
+  @override
+  int get schemaVersion => 1;
+
+  Future<List<LibraryBook>> getAllBooks({
+    LibrarySort sort = LibrarySort.dateAddedDesc,
+  }) {
+    final query = select(libraryBooks);
+    _applySort(query, sort);
+    return query.get();
+  }
+
+  Stream<List<LibraryBook>> watchAllBooks({
+    LibrarySort sort = LibrarySort.dateAddedDesc,
+  }) {
+    final query = select(libraryBooks);
+    _applySort(query, sort);
+    return query.watch();
+  }
+
+  Future<LibraryBook?> getBookById(String id) {
+    return (select(libraryBooks)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  Future<int> insertBook(LibraryBooksCompanion entry) {
+    return into(libraryBooks).insert(
+      entry,
+      onConflict: DoUpdate((old) => entry),
+    );
+  }
+
+  Future<int> deleteBook(String id) {
+    return (delete(libraryBooks)..where((t) => t.id.equals(id))).go();
+  }
+
+  Future<bool> bookExists(String id) async {
+    final book = await getBookById(id);
+    return book != null;
+  }
+
+  Future<List<LibraryBook>> searchBooks(
+    String query, {
+    LibrarySort sort = LibrarySort.dateAddedDesc,
+  }) {
+    final searchQuery = select(libraryBooks)
+      ..where(
+        (t) =>
+            t.title.like('%$query%') |
+            t.author.like('%$query%') |
+            t.description.like('%$query%'),
+      );
+    _applySort(searchQuery, sort);
+    return searchQuery.get();
+  }
+
+  void _applySort(
+    SimpleSelectStatement<LibraryBooks, LibraryBook> query,
+    LibrarySort sort,
+  ) {
+    switch (sort) {
+      case LibrarySort.dateAddedDesc:
+        query.orderBy([(t) => OrderingTerm.desc(t.addedAt)]);
+      case LibrarySort.dateAddedAsc:
+        query.orderBy([(t) => OrderingTerm.asc(t.addedAt)]);
+      case LibrarySort.titleAsc:
+        query.orderBy([(t) => OrderingTerm.asc(t.title)]);
+      case LibrarySort.titleDesc:
+        query.orderBy([(t) => OrderingTerm.desc(t.title)]);
+      case LibrarySort.authorAsc:
+        query.orderBy([
+          (t) => OrderingTerm.asc(t.author),
+          (t) => OrderingTerm.asc(t.title),
+        ]);
+    }
+  }
+}
+
+enum LibrarySort {
+  dateAddedDesc,
+  dateAddedAsc,
+  titleAsc,
+  titleDesc,
+  authorAsc,
+}
+
+LazyDatabase _openConnection() {
+  return LazyDatabase(() async {
+    final dbFolder = await getApplicationDocumentsDirectory();
+    final file = File(p.join(dbFolder.path, 'openlib.sqlite'));
+    return NativeDatabase(file);
+  });
+}

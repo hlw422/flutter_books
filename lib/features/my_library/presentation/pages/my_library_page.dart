@@ -1,0 +1,447 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:flutter_open_lib/features/my_library/data/datasources/local_datasource.dart';
+import 'package:flutter_open_lib/features/my_library/domain/entities/library_book.dart';
+import 'package:flutter_open_lib/features/my_library/presentation/providers/library_providers.dart';
+import 'package:flutter_open_lib/shared/services/database_service.dart' show LibrarySort;
+import 'package:flutter_open_lib/shared/services/share_service.dart';
+
+class MyLibraryPage extends ConsumerStatefulWidget {
+  const MyLibraryPage({super.key});
+
+  @override
+  ConsumerState<MyLibraryPage> createState() => _MyLibraryPageState();
+}
+
+class _MyLibraryPageState extends ConsumerState<MyLibraryPage> {
+  final _searchController = TextEditingController();
+  bool _isSearching = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() {
+    setState(() {
+      _isSearching = !_isSearching;
+      if (!_isSearching) {
+        _searchController.clear();
+        ref.read(librarySearchQueryProvider.notifier).state = '';
+      }
+    });
+  }
+
+  void _onSearch(String query) {
+    ref.read(librarySearchQueryProvider.notifier).state = query.trim();
+  }
+
+  Future<void> _deleteBook(LibraryBook book) async {
+    final datasource = ref.read(localDatasourceProvider);
+    await datasource.deleteBook(book.id);
+    ref.invalidate(libraryBooksProvider);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${book.title} removed from library')),
+      );
+    }
+  }
+
+  Future<void> _shareBook(LibraryBook book) async {
+    final shareService = ref.read(shareServiceProvider);
+    await shareService.shareBook(book);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final booksAsync = ref.watch(libraryBooksProvider);
+    final colorScheme = Theme.of(context).colorScheme;
+    final currentSort = ref.watch(librarySortProvider);
+    final isGrid = ref.watch(libraryViewGridProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Search library...',
+                  border: InputBorder.none,
+                ),
+                onChanged: _onSearch,
+              )
+            : const Text('My Library'),
+        backgroundColor: colorScheme.surface,
+        actions: [
+          IconButton(
+            icon: Icon(_isSearching ? Icons.close : Icons.search),
+            onPressed: _toggleSearch,
+          ),
+          PopupMenuButton<LibrarySort>(
+            icon: const Icon(Icons.sort),
+            onSelected: (sort) {
+              ref.read(librarySortProvider.notifier).state = sort;
+            },
+            itemBuilder: (context) => [
+              _sortMenuItem(
+                LibrarySort.dateAddedDesc,
+                'Newest First',
+                currentSort,
+              ),
+              _sortMenuItem(
+                LibrarySort.dateAddedAsc,
+                'Oldest First',
+                currentSort,
+              ),
+              _sortMenuItem(
+                LibrarySort.titleAsc,
+                'Title A-Z',
+                currentSort,
+              ),
+              _sortMenuItem(
+                LibrarySort.titleDesc,
+                'Title Z-A',
+                currentSort,
+              ),
+              _sortMenuItem(
+                LibrarySort.authorAsc,
+                'Author',
+                currentSort,
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: booksAsync.when(
+        data: (books) {
+          if (books.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.library_books_rounded,
+                      size: 64, color: colorScheme.onSurfaceVariant),
+                  const SizedBox(height: 16),
+                  Text(
+                    _isSearching
+                        ? 'No books match your search'
+                        : 'Your library is empty',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (!_isSearching) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Download books to add them here',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }
+          if (isGrid) {
+            return _BookGrid(
+              books: books,
+              onDelete: _deleteBook,
+              onShare: _shareBook,
+            );
+          }
+          return _BookList(
+            books: books,
+            onDelete: _deleteBook,
+            onShare: _shareBook,
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline_rounded,
+                  size: 48, color: colorScheme.error),
+              const SizedBox(height: 16),
+              Text(
+                'Failed to load library',
+                style: TextStyle(fontSize: 16, color: colorScheme.onSurface),
+              ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () => ref.invalidate(libraryBooksProvider),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  PopupMenuItem<LibrarySort> _sortMenuItem(
+    LibrarySort value,
+    String label,
+    LibrarySort current,
+  ) {
+    return PopupMenuItem(
+      value: value,
+      child: Row(
+        children: [
+          if (value == current)
+            const Icon(Icons.check, size: 18)
+          else
+            const SizedBox(width: 18),
+          const SizedBox(width: 8),
+          Text(label),
+        ],
+      ),
+    );
+  }
+}
+
+class _BookList extends StatelessWidget {
+  const _BookList({
+    required this.books,
+    required this.onDelete,
+    required this.onShare,
+  });
+
+  final List<LibraryBook> books;
+  final ValueChanged<LibraryBook> onDelete;
+  final ValueChanged<LibraryBook> onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(8),
+      itemCount: books.length,
+      itemBuilder: (context, index) {
+        final book = books[index];
+        return _BookListTile(
+          book: book,
+          onDelete: () => onDelete(book),
+          onShare: () => onShare(book),
+        );
+      },
+    );
+  }
+}
+
+class _BookListTile extends StatelessWidget {
+  const _BookListTile({
+    required this.book,
+    required this.onDelete,
+    required this.onShare,
+  });
+
+  final LibraryBook book;
+  final VoidCallback onDelete;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+      child: ListTile(
+        leading: Container(
+          width: 40,
+          height: 56,
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Center(
+            child: Text(
+              (book.format ?? '??').toUpperCase(),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        title: Text(
+          book.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          book.author ?? 'Unknown author',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: PopupMenuButton<String>(
+          onSelected: (action) {
+            switch (action) {
+              case 'share':
+                onShare();
+              case 'delete':
+                _confirmDelete(context);
+            }
+          },
+          itemBuilder: (context) => [
+            const PopupMenuItem(value: 'share', child: Text('Share')),
+            const PopupMenuItem(value: 'delete', child: Text('Delete')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Book'),
+        content: Text('Remove "${book.title}" from library?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              onDelete();
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BookGrid extends StatelessWidget {
+  const _BookGrid({
+    required this.books,
+    required this.onDelete,
+    required this.onShare,
+  });
+
+  final List<LibraryBook> books;
+  final ValueChanged<LibraryBook> onDelete;
+  final ValueChanged<LibraryBook> onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(12),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        childAspectRatio: 0.55,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+      ),
+      itemCount: books.length,
+      itemBuilder: (context, index) {
+        final book = books[index];
+        return _BookGridItem(
+          book: book,
+          onDelete: () => onDelete(book),
+          onShare: () => onShare(book),
+        );
+      },
+    );
+  }
+}
+
+class _BookGridItem extends StatelessWidget {
+  const _BookGridItem({
+    required this.book,
+    required this.onDelete,
+    required this.onShare,
+  });
+
+  final LibraryBook book;
+  final VoidCallback onDelete;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return GestureDetector(
+      onLongPress: () => _showActions(context),
+      child: Column(
+        children: [
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.book_rounded,
+                        size: 36, color: colorScheme.onSurfaceVariant),
+                    const SizedBox(height: 4),
+                    Text(
+                      (book.format ?? '').toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            book.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showActions(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.share),
+              title: const Text('Share'),
+              onTap: () {
+                Navigator.pop(context);
+                onShare();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete),
+              title: const Text('Delete'),
+              onTap: () {
+                Navigator.pop(context);
+                onDelete();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

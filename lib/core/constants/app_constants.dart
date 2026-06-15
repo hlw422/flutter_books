@@ -1,0 +1,28 @@
+class AppConstants {
+  static const String appName = 'Openlib';
+  static const String baseUrl = 'https://annas-archive.se';
+  static const String defaultUserAgent =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
+
+  static const List<String> fileTypes = ['All', 'PDF', 'Epub', 'Cbr', 'Cbz'];
+
+  static const Map<String, String> contentTypes = {
+    'All': '',
+    'Any Books': 'book_any',
+    'Unknown Books': 'book_unknown',
+    'Fiction Books': 'book_fiction',
+    'Non-fiction Books': 'book_nonfiction',
+    'Comic Books': 'book_comic',
+    'Magazine': 'magazine',
+    'Standards Document': 'standards_document',
+    'Journal Article': 'journal_article',
+  };
+
+  static const Map<String, String> sortOptions = {
+    'Most Relevant': '',
+    'Newest': 'newest',
+    'Oldest': 'oldest',
+    'Largest': 'largest',
+    'Smallest': 'smallest',
+  };
+}

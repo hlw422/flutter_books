@@ -29,33 +29,47 @@ class BookCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            CachedNetworkImage(
-              height: 120,
-              width: 90,
-              imageUrl: book.thumbnail ?? '',
-              imageBuilder: (context, imageProvider) => Container(
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.horizontal(
-                    left: Radius.circular(8),
-                  ),
-                  image: DecorationImage(
-                    image: imageProvider,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              placeholder: (context, url) => Container(
-                width: 90,
+            if (book.thumbnail != null)
+              CachedNetworkImage(
                 height: 120,
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHigh,
-                  borderRadius: const BorderRadius.horizontal(
-                    left: Radius.circular(8),
+                width: 90,
+                imageUrl: book.thumbnail!,
+                imageBuilder: (context, imageProvider) => Container(
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.horizontal(
+                      left: Radius.circular(8),
+                    ),
+                    image: DecorationImage(
+                      image: imageProvider,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
-                child: const Center(child: CircularProgressIndicator()),
-              ),
-              errorWidget: (context, url, error) => Container(
+                placeholder: (context, url) => Container(
+                  width: 90,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
+                    borderRadius: const BorderRadius.horizontal(
+                      left: Radius.circular(8),
+                    ),
+                  ),
+                  child: const Center(child: CircularProgressIndicator()),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  width: 90,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
+                    borderRadius: const BorderRadius.horizontal(
+                      left: Radius.circular(8),
+                    ),
+                  ),
+                  child: const Center(child: Icon(Icons.book_rounded, size: 32)),
+                ),
+              )
+            else
+              Container(
                 width: 90,
                 height: 120,
                 decoration: BoxDecoration(
@@ -66,7 +80,6 @@ class BookCard extends StatelessWidget {
                 ),
                 child: const Center(child: Icon(Icons.book_rounded, size: 32)),
               ),
-            ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(8),

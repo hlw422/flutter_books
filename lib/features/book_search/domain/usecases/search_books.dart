@@ -12,6 +12,7 @@ class SearchBooks {
     String fileType = '',
     String sort = '',
   }) {
+    if (query.trim().isEmpty) return Future.value([]);
     return _repository.searchBooks(
       query: query,
       contentType: contentType,

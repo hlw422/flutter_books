@@ -4,6 +4,7 @@ import 'package:html/parser.dart' show parse;
 import 'package:html/dom.dart' as dom;
 
 import 'package:flutter_open_lib/core/constants/app_constants.dart';
+import 'package:flutter_open_lib/core/errors/app_error.dart';
 import 'package:flutter_open_lib/core/network/dio_client.dart';
 import 'package:flutter_open_lib/features/book_search/data/models/book_model.dart';
 
@@ -39,15 +40,24 @@ class AnnasArchiveDatasource {
     String fileType = '',
     String sort = '',
   }) async {
-    final url = _buildUrl(
-      query: query,
-      contentType: contentType,
-      fileType: fileType,
-      sort: sort,
-    );
+    try {
+      final url = _buildUrl(
+        query: query,
+        contentType: contentType,
+        fileType: fileType,
+        sort: sort,
+      );
 
-    final response = await DioClient.get(_dio, url);
-    return _parseSearchResults(response.data.toString(), fileType);
+      final response = await DioClient.get(_dio, url);
+      return _parseSearchResults(response.data.toString(), fileType);
+    } on AppError {
+      rethrow;
+    } catch (e) {
+      throw ParseError(
+        message: 'Failed to parse search results',
+        originalError: e,
+      );
+    }
   }
 
   List<BookModel> _parseSearchResults(String html, String fileType) {

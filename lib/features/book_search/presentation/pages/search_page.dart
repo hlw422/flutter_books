@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter_open_lib/core/constants/app_constants.dart';
+import 'package:flutter_open_lib/features/book_search/domain/entities/book.dart';
 import 'package:flutter_open_lib/features/book_search/presentation/providers/search_providers.dart';
 import 'package:flutter_open_lib/features/book_search/presentation/widgets/book_card.dart';
 
@@ -31,7 +32,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    final searchResults = ref.watch(searchResultsProvider);
+    final AsyncValue<List<Book>> searchResults = ref.watch(searchResultsProvider);
     final colorScheme = Theme.of(context).colorScheme;
     final contentType = ref.watch(contentTypeProvider);
     final fileType = ref.watch(fileTypeProvider);
@@ -260,7 +261,7 @@ class _FilterDropdown extends StatelessWidget {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
-          value: value.isEmpty ? null : value,
+          value: value,
           isDense: true,
           isExpanded: isExpanded,
           items: items,

@@ -42,13 +42,13 @@ class SettingsPage extends ConsumerWidget {
           _DropdownTile(
             icon: Icons.sort,
             title: 'Default Sort',
-            value: _sortLabel(settings.getDefaultSort()),
+            value: settings.getDefaultSort(),
             items: const {
-              '': 'Date Added (Newest)',
-              'date_added_asc': 'Date Added (Oldest)',
-              'title_asc': 'Title A-Z',
-              'title_desc': 'Title Z-A',
-              'author_asc': 'Author',
+              'Date Added (Newest)': '',
+              'Date Added (Oldest)': 'date_added_asc',
+              'Title A-Z': 'title_asc',
+              'Title Z-A': 'title_desc',
+              'Author': 'author_asc',
             },
             onChanged: (value) async {
               await settings.setDefaultSort(value ?? '');
@@ -59,7 +59,7 @@ class SettingsPage extends ConsumerWidget {
           _DropdownTile(
             icon: Icons.category,
             title: 'Content Type',
-            value: _contentTypeLabel(settings.getDefaultContentType()),
+            value: settings.getDefaultContentType(),
             items: AppConstants.contentTypes,
             onChanged: (value) async {
               await settings.setDefaultContentType(value ?? '');
@@ -68,12 +68,10 @@ class SettingsPage extends ConsumerWidget {
           _DropdownTile(
             icon: Icons.file_present,
             title: 'File Type',
-            value: settings.getDefaultFileType().isEmpty
-                ? 'All'
-                : settings.getDefaultFileType().toUpperCase(),
+            value: settings.getDefaultFileType(),
             items: {
               for (final type in AppConstants.fileTypes)
-                type == 'All' ? '' : type.toLowerCase(): type,
+                type: type == 'All' ? '' : type.toLowerCase(),
             },
             onChanged: (value) async {
               await settings.setDefaultFileType(value ?? '');
@@ -94,23 +92,6 @@ class SettingsPage extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  String _sortLabel(String value) {
-    return switch (value) {
-      'date_added_asc' => 'Date Added (Oldest)',
-      'title_asc' => 'Title A-Z',
-      'title_desc' => 'Title Z-A',
-      'author_asc' => 'Author',
-      _ => 'Date Added (Newest)',
-    };
-  }
-
-  String _contentTypeLabel(String value) {
-    return AppConstants.contentTypes.entries
-        .where((e) => e.value == value)
-        .map((e) => e.key)
-        .firstOrNull ?? 'All';
   }
 
   void _confirmClear(
@@ -254,11 +235,12 @@ class _DropdownTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safeValue = items.containsValue(value) ? value : items.values.first;
     return ListTile(
       leading: Icon(icon),
       title: Text(title),
       trailing: DropdownButton<String>(
-        value: items.containsValue(value) ? value : items.values.first,
+        value: safeValue,
         underline: const SizedBox.shrink(),
         items: items.entries
             .map((e) => DropdownMenuItem(

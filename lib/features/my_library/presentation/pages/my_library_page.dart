@@ -535,18 +535,20 @@ class _BookListTile extends StatelessWidget {
           ),
           trailing: isMultiSelectMode
               ? null
-              : PopupMenuButton<String>(
-                  onSelected: (action) {
-                    switch (action) {
-                      case 'share':
-                        onShare();
-                      case 'delete':
-                        _confirmDelete(context);
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(value: 'share', child: Text('Share')),
-                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      color: colorScheme.error,
+                      onPressed: () => _confirmDelete(context),
+                      tooltip: 'Delete',
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.share_outlined),
+                      onPressed: onShare,
+                      tooltip: 'Share',
+                    ),
                   ],
                 ),
           onTap: isMultiSelectMode ? () => onSelectionChanged?.call() : null,

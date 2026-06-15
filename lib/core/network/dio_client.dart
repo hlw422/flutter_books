@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_open_lib/core/constants/app_constants.dart';
@@ -9,6 +10,8 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 class DioClient {
+  static final Connectivity _connectivity = Connectivity();
+
   static Dio create() {
     final dio = Dio(BaseOptions(
       baseUrl: AppConstants.baseUrl,
@@ -19,10 +22,12 @@ class DioClient {
       },
     ));
 
-    dio.interceptors.add(LogInterceptor(
-      requestBody: true,
-      responseBody: true,
-    ));
+    if (kDebugMode) {
+      dio.interceptors.add(LogInterceptor(
+        requestBody: true,
+        responseBody: true,
+      ));
+    }
 
     return dio;
   }
@@ -30,7 +35,7 @@ class DioClient {
   static Future<Response> get(Dio dio, String path,
       {Map<String, dynamic>? queryParameters}) async {
     try {
-      final connectivity = await Connectivity().checkConnectivity();
+      final connectivity = await _connectivity.checkConnectivity();
       if (connectivity.contains(ConnectivityResult.none)) {
         throw const NetworkError(message: 'No internet connection');
       }

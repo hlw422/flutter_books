@@ -13,7 +13,8 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.light,
       colorScheme: ColorScheme.light(
-        primary: lightBackground,
+        primary: primaryColor,
+        onPrimary: Colors.white,
         secondary: primaryColor,
         tertiary: Colors.black,
         surface: lightSurface,
@@ -33,7 +34,8 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: ColorScheme.dark(
-        primary: darkBackground,
+        primary: primaryColor,
+        onPrimary: Colors.black,
         secondary: primaryColor,
         tertiary: Colors.white,
         surface: darkSurface,
@@ -65,7 +67,6 @@ class AppTheme {
         fontSize: 13,
         fontWeight: FontWeight.bold,
         color: textColor,
-        overflow: TextOverflow.ellipsis,
       ),
       headlineMedium: TextStyle(color: secondaryColor),
       headlineSmall: TextStyle(

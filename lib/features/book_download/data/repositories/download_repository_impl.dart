@@ -153,12 +153,47 @@ class DownloadRepositoryImpl implements DownloadRepository {
         cancelToken: cancelToken,
       );
 
+      if (response.statusCode == 200 && existingLength > 0) {
+        await File(path).delete();
+        existingLength = 0;
+        final retryResponse = await _dio.download(
+          workingMirror,
+          path,
+          options: Options(
+            headers: {
+              'User-Agent': AppConstants.defaultUserAgent,
+            },
+          ),
+          onReceiveProgress: (received, total) {
+            if (received.isNaN || received.isInfinite) return;
+            if (total.isNaN || total.isInfinite) return;
+
+            final progress = total > 0 ? received / total : 0.0;
+            onProgress?.call(BookDownloadProgress(
+              state: DownloadState.downloading,
+              progress: progress,
+              receivedBytes: received,
+              totalBytes: total,
+            ));
+          },
+          deleteOnError: false,
+          cancelToken: cancelToken,
+        );
+        if (retryResponse.statusCode != 200) {
+          return const BookDownloadProgress(
+            state: DownloadState.failed,
+            errorMessage: 'Download failed',
+          );
+        }
+      }
+
       if (response.statusCode == 200 || response.statusCode == 206) {
         final checksumOk = await verifyChecksum(md5, format);
         return BookDownloadProgress(
-          state: DownloadState.completed,
-          progress: 1.0,
+          state: checksumOk ? DownloadState.completed : DownloadState.failed,
+          progress: checksumOk ? 1.0 : 0.0,
           checksumState: checksumOk ? ChecksumState.success : ChecksumState.failed,
+          errorMessage: checksumOk ? null : 'Checksum verification failed',
         );
       }
 

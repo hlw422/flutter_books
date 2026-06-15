@@ -7,6 +7,7 @@ import 'package:flutter_open_lib/core/constants/app_constants.dart';
 import 'package:flutter_open_lib/core/errors/app_error.dart';
 import 'package:flutter_open_lib/core/network/dio_client.dart';
 import 'package:flutter_open_lib/features/book_details/domain/entities/book_details.dart';
+import 'package:flutter_open_lib/features/book_details/domain/repositories/book_details_repository.dart';
 import 'package:flutter_open_lib/features/book_search/data/models/book_model.dart';
 import 'package:flutter_open_lib/features/book_search/domain/entities/book.dart';
 
@@ -14,10 +15,6 @@ final bookDetailsRepositoryProvider = Provider<BookDetailsRepository>((ref) {
   final dio = ref.watch(dioProvider);
   return BookDetailsRepositoryImpl(dio);
 });
-
-abstract class BookDetailsRepository {
-  Future<BookDetails> getBookDetails(Book book);
-}
 
 class BookDetailsRepositoryImpl implements BookDetailsRepository {
   final Dio _dio;

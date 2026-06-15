@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
@@ -387,7 +389,7 @@ class _DownloadProgressView extends StatelessWidget {
     const suffixes = ['B', 'KB', 'MB', 'GB'];
     final i = (bytes.bitLength - 1) ~/ 10;
     if (i >= suffixes.length) return '${bytes.toStringAsFixed(1)} B';
-    return '${(bytes / (1 << (i * 10))).toStringAsFixed(1)} ${suffixes[i]}';
+    return '${(bytes / pow(1024, i)).toStringAsFixed(1)} ${suffixes[i]}';
   }
 
   @override

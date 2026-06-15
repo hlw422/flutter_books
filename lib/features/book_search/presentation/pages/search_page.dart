@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter_open_lib/core/constants/app_constants.dart';
+import 'package:flutter_open_lib/features/book_details/presentation/pages/book_details_page.dart';
 import 'package:flutter_open_lib/features/book_search/domain/entities/book.dart';
 import 'package:flutter_open_lib/features/book_search/presentation/providers/search_providers.dart';
 import 'package:flutter_open_lib/features/book_search/presentation/widgets/book_card.dart';
@@ -195,7 +196,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       child: BookCard(
                         book: book,
                         onTap: () {
-                          // TODO: Navigate to book detail page
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => BookDetailsPage(book: book),
+                            ),
+                          );
                         },
                       ),
                     );

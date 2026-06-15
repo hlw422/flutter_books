@@ -43,5 +43,28 @@ class ManageSettings {
   Future<void> setLibraryViewGrid(bool isGrid) =>
       _repository.setLibraryViewGrid(isGrid);
 
+  String? getStoragePath() => _repository.getStoragePath();
+
+  Future<void> setStoragePath(String path) =>
+      _repository.setStoragePath(path);
+
+  String getUserAgent() => _repository.getUserAgent();
+
+  Future<void> setUserAgent(String agent) =>
+      _repository.setUserAgent(agent);
+
+  String? getCookie() => _repository.getCookie();
+
+  Future<void> setCookie(String value) => _repository.setCookie(value);
+
+  double getFontSize() => _repository.getFontSize();
+
+  Future<void> setFontSize(double size) => _repository.setFontSize(size);
+
+  double getLineSpacing() => _repository.getLineSpacing();
+
+  Future<void> setLineSpacing(double spacing) =>
+      _repository.setLineSpacing(spacing);
+
   Future<void> clearAll() => _repository.clearAll();
 }

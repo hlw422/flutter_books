@@ -19,6 +19,16 @@ abstract class SettingsRepository {
   Future<void> setDefaultFileType(String type);
   bool getLibraryViewGrid();
   Future<void> setLibraryViewGrid(bool isGrid);
+  String? getStoragePath();
+  Future<void> setStoragePath(String path);
+  String getUserAgent();
+  Future<void> setUserAgent(String agent);
+  String? getCookie();
+  Future<void> setCookie(String value);
+  double getFontSize();
+  Future<void> setFontSize(double size);
+  double getLineSpacing();
+  Future<void> setLineSpacing(double spacing);
   Future<void> clearAll();
 }
 
@@ -59,6 +69,36 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<void> setLibraryViewGrid(bool isGrid) =>
       _prefs.setLibraryViewGrid(isGrid);
+
+  @override
+  String? getStoragePath() => _prefs.storagePath;
+
+  @override
+  Future<void> setStoragePath(String path) => _prefs.setStoragePath(path);
+
+  @override
+  String getUserAgent() => _prefs.userAgent;
+
+  @override
+  Future<void> setUserAgent(String agent) => _prefs.setUserAgent(agent);
+
+  @override
+  String? getCookie() => _prefs.cookie;
+
+  @override
+  Future<void> setCookie(String value) => _prefs.setCookie(value);
+
+  @override
+  double getFontSize() => _prefs.fontSize;
+
+  @override
+  Future<void> setFontSize(double size) => _prefs.setFontSize(size);
+
+  @override
+  double getLineSpacing() => _prefs.lineSpacing;
+
+  @override
+  Future<void> setLineSpacing(double spacing) => _prefs.setLineSpacing(spacing);
 
   @override
   Future<void> clearAll() => _prefs.clear();

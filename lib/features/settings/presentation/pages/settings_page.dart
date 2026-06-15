@@ -29,6 +29,32 @@ class SettingsPage extends ConsumerWidget {
             },
           ),
           const Divider(height: 1),
+          _SectionHeader(title: 'Reading Preferences'),
+          _SliderTile(
+            icon: Icons.format_size,
+            title: 'Font Size',
+            value: settings.getFontSize(),
+            min: 10,
+            max: 32,
+            divisions: 22,
+            suffix: 'px',
+            onChanged: (value) async {
+              await settings.setFontSize(value);
+            },
+          ),
+          _SliderTile(
+            icon: Icons.format_line_spacing,
+            title: 'Line Spacing',
+            value: settings.getLineSpacing(),
+            min: 1.0,
+            max: 3.0,
+            divisions: 20,
+            suffix: 'x',
+            onChanged: (value) async {
+              await settings.setLineSpacing(value);
+            },
+          ),
+          const Divider(height: 1),
           _SectionHeader(title: 'Library'),
           _SwitchTile(
             icon: Icons.grid_view,
@@ -52,6 +78,37 @@ class SettingsPage extends ConsumerWidget {
             },
             onChanged: (value) async {
               await settings.setDefaultSort(value ?? '');
+            },
+          ),
+          const Divider(height: 1),
+          _SectionHeader(title: 'Storage'),
+          ListTile(
+            leading: const Icon(Icons.folder),
+            title: const Text('Storage Path'),
+            subtitle: Text(
+              settings.getStoragePath() ?? 'Default',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _pickStoragePath(context, settings),
+          ),
+          const Divider(height: 1),
+          _SectionHeader(title: 'Browser Options'),
+          _TextTile(
+            icon: Icons.language,
+            title: 'User Agent',
+            value: settings.getUserAgent(),
+            onSubmitted: (value) async {
+              await settings.setUserAgent(value);
+            },
+          ),
+          _TextTile(
+            icon: Icons.cookie,
+            title: 'Cookie',
+            value: settings.getCookie() ?? '',
+            onSubmitted: (value) async {
+              await settings.setCookie(value);
             },
           ),
           const Divider(height: 1),
@@ -92,6 +149,39 @@ class SettingsPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _pickStoragePath(
+    BuildContext context,
+    ManageSettings settings,
+  ) async {
+    final controller = TextEditingController(text: settings.getStoragePath() ?? '');
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Storage Path'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            hintText: 'Enter storage path or leave empty for default',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (result != null) {
+      await settings.setStoragePath(result);
+    }
   }
 
   void _confirmClear(
@@ -250,6 +340,105 @@ class _DropdownTile extends StatelessWidget {
             .toList(),
         onChanged: onChanged,
       ),
+    );
+  }
+}
+
+class _SliderTile extends StatelessWidget {
+  const _SliderTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.suffix,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+  final String suffix;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Slider(
+        value: value.clamp(min, max),
+        min: min,
+        max: max,
+        divisions: divisions,
+        label: '${value.toStringAsFixed(1)}$suffix',
+        onChanged: onChanged,
+      ),
+      trailing: Text(
+        '${value.toStringAsFixed(1)}$suffix',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+}
+
+class _TextTile extends StatelessWidget {
+  const _TextTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onSubmitted,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(
+        value.isEmpty ? 'Default' : value,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: const Icon(Icons.edit),
+      onTap: () async {
+        final controller = TextEditingController(text: value);
+        final result = await showDialog<String>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: 'Enter $title',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, controller.text),
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+        );
+        if (result != null) {
+          onSubmitted(result);
+        }
+      },
     );
   }
 }

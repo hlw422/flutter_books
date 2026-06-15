@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:flutter_open_lib/core/constants/app_constants.dart';
+
 final preferencesServiceProvider = Provider<PreferencesService>((ref) {
   throw UnimplementedError('Initialize PreferencesService before use');
 });
@@ -13,6 +15,11 @@ class PreferencesService {
   static const _keyDefaultFileType = 'default_file_type';
   static const _keyLastSearchQuery = 'last_search_query';
   static const _keyLibraryViewGrid = 'library_view_grid';
+  static const _keyStoragePath = 'storage_path';
+  static const _keyUserAgent = 'user_agent';
+  static const _keyCookie = 'cookie';
+  static const _keyFontSize = 'font_size';
+  static const _keyLineSpacing = 'line_spacing';
 
   final SharedPreferences _prefs;
 
@@ -65,6 +72,37 @@ class PreferencesService {
 
   Future<void> setLibraryViewGrid(bool isGrid) {
     return _prefs.setBool(_keyLibraryViewGrid, isGrid);
+  }
+
+  String? get storagePath => _prefs.getString(_keyStoragePath);
+
+  Future<void> setStoragePath(String path) {
+    return _prefs.setString(_keyStoragePath, path);
+  }
+
+  String get userAgent =>
+      _prefs.getString(_keyUserAgent) ?? AppConstants.defaultUserAgent;
+
+  Future<void> setUserAgent(String agent) {
+    return _prefs.setString(_keyUserAgent, agent);
+  }
+
+  String? get cookie => _prefs.getString(_keyCookie);
+
+  Future<void> setCookie(String value) {
+    return _prefs.setString(_keyCookie, value);
+  }
+
+  double get fontSize => _prefs.getDouble(_keyFontSize) ?? 16.0;
+
+  Future<void> setFontSize(double size) {
+    return _prefs.setDouble(_keyFontSize, size);
+  }
+
+  double get lineSpacing => _prefs.getDouble(_keyLineSpacing) ?? 1.5;
+
+  Future<void> setLineSpacing(double spacing) {
+    return _prefs.setDouble(_keyLineSpacing, spacing);
   }
 
   Future<void> clear() => _prefs.clear();
